@@ -1,8 +1,7 @@
+
 # H2 manipulation motion library (Track 1): reach, grasp, carry and place at any height
 
-Status: approved 2026-12-09; M0 and M1 done, M2 in progress (run 1 failed the gate on long holds, run 5's foot-stillness term fixes long holds, costs reach and walking-clip drift; M2 done (run 6 `h2_dh116_manip_still2` adopted 2026-12-10), M3 in progress: matcher, reach oracle and teleop integration built; teleop oracle fails (contact pushes + tracker runaway), user chose to keep operator steering; step 1 (approach shaping) gave no gain; step 2 h2_dh116_manip_push: holds / pickups fixed, oracle unchanged 5/48, walk drift up; not adopted); Track 1's acrobatics item moves to January. Branch `h2-port`. Replaces the single-can, single-ready-pose pickup as the main H2
-manipulation work. The work belongs to Track 1 (motion tracking) of `docs/plan_4month_h1_h2.md`. Track 2 (VLA) then
-uses the result.
+Status: approved 2026-12-09; M0 and M1 done, M2 in progress (run 1 failed the gate on long holds, run 5's foot-stillness term fixes long holds, costs reach and walking-clip drift; M2 done (run 6 `h2_dh116_manip_still2` adopted 2026-12-10), M3 in progress: matcher, reach oracle and teleop integration built; teleop oracle fails (contact pushes + tracker runaway), user chose to keep operator steering; step 1 (approach shaping) gave no gain; step 2 h2_dh116_manip_push: holds / pickups fixed, oracle unchanged 5/48, walk drift up; not adopted); Track 1's acrobatics item moves to January. Branch `h2-port`. Replaces the single-can, single-ready-pose pickup as the main H2 manipulation work. The work belongs to Track 1 (motion tracking) of `docs/plan_4month_h1_h2.md`. Track 2 (VLA) then uses the result.
 
 ## Why change course
 
@@ -95,6 +94,8 @@ references), apart from the grasp itself, so grasp tuning and motion quality sta
   Status (2026-12-18): in progress, on tables only. 93 % cleared, about 1 object a minute, 0 falls in 214 attempts (see M4).
   Shelf scenes and mesh objects (drinks, cans, cups, cartons) added 2026-12-18: shelf 27/50 (0.40 m tier unreachable), mesh
   tables 36/52 (see M4).
+  2026-12-23: final evaluation on unseen scenes: tables 94 %, shelf clear 84 %, 0 falls (marks met); tier to tier 67 % (mark of 80 % missed);
+  see "Closing M4". Closed 2026-12-24 with tier to tier as a known gap.
   2026-12-20: grasp tuned (mesh tables 43/52), 0.40 m tier given up (user), left hand and two objects per trip work
   (59/64 and 55/64, 0 falls; see "Grasp tuning and the left hand").
 
@@ -1100,9 +1101,7 @@ from random sides); the manifest gives `radius`, `bottom`, `top`, `support`, `su
 panels), 3-6 objects over random tiers, basket beside it; task `clear_shelf`, and every object also has a `goal` spot on
 another tier for the tier-to-tier task (not run yet).
 
-Code: the teleop puts the palm back by (radius - 0.033 m) so it meets a wider or narrower object as it meets the can, and
-treats every solid geom of the object as the object (contact check); the sequencer takes the support (geom, height) per
-object and, from under a shelf board, pulls the object back until it is 5 cm out past the edge before rising.
+Code: the teleop puts the palm back by (radius - 0.033 m) so it meets a wider or narrower object as it meets the can, and treats every solid geom of the object as the object (contact check); the sequencer takes the support (geom, height) per object and, from under a shelf board, pulls the object back until it is 5 cm out past the edge before rising.
 
 **Results** (sequencer, manip_ready_live, 300 s per scene):
 
@@ -1112,21 +1111,14 @@ object and, from under a shelf board, pulls the object back until it is 5 cm out
 | `mesh_v1`, 10 tables (0.55-1.20 m x 2), mesh collision | 36/52 (69 %) | 0.87 | 2 in 65 |
 | `mesh_proxy_v1`, the same scenes, proxy collision | 36/52 (69 %) | 0.81 | 0 in 67 |
 
-- Shelf by tier: 0.40 m 0/13 (the planner finds no reach every time, as in M3), 0.75 m 5/7, 1.10 m 14/14, 1.45 m 8/16
-  (13 "no stance reaches", mostly objects within 12 cm of a side panel or 16-18 cm deep; 3 closes that do not lift).
-- Mesh tables against primitives (93 % on 40 other scenes): both falls are the known rise after a failed grasp from the
-  full squat and lean (one with a carry IK 15 cm off and a 1.6 rad arm swing); mesh collision dropped 3 carried objects, the
-  proxies 1 but pushed 11 objects away while closing (mesh 2). Same total either way, so the collision shape is not the main
-  cost: the object set is (cartons tip over, bottles are taller, cups wider), and 4 of 10 scenes hit the time limit.
+- Shelf by tier: 0.40 m 0/13 (the planner finds no reach every time, as in M3), 0.75 m 5/7, 1.10 m 14/14, 1.45 m 8/16  (13 "no stance reaches", mostly objects within 12 cm of a side panel or 16-18 cm deep; 3 closes that do not lift).
+- Mesh tables against primitives (93 % on 40 other scenes): both falls are the known rise after a failed grasp from the  full squat and lean (one with a carry IK 15 cm off and a 1.6 rad arm swing); mesh collision dropped 3 carried objects, the  proxies 1 but pushed 11 objects away while closing (mesh 2). Same total either way, so the collision shape is not the main  cost: the object set is (cartons tip over, bottles are taller, cups wider), and 4 of 10 scenes hit the time limit.
 
-Open: the 0.40 m tier (needs a deeper reach than the tracker gives, or the plan's floor-work rule lets it go); objects
-near the shelf's side panels; the tier-to-tier task in the sequencer (place on a board with another board above);
-grasp tuning per object (thin bottles, cartons), and whether to keep mesh or proxy collision for training scenes.
+Open: the 0.40 m tier (needs a deeper reach than the tracker gives, or the plan's floor-work rule lets it go); objects near the shelf's side panels; the tier-to-tier task in the sequencer (place on a board with another board above); grasp tuning per object (thin bottles, cartons), and whether to keep mesh or proxy collision for training scenes.
 
 ### Grasp tuning and the left hand (2026-12-20)
 
-User: treat the 0.40 m tier as out of reach; tune the grasp for thin bottles and cartons; plan for the left hand; does the
-robot fall when it reaches left while holding a can in the right hand?
+User: treat the 0.40 m tier as out of reach; tune the grasp for thin bottles and cartons; plan for the left hand; does the robot fall when it reaches left while holding a can in the right hand?
 
 **0.40 m tier.** Out of scope: the scene builder leaves tiers below 0.50 m empty, the sequencer skips objects on them.
 
@@ -1135,14 +1127,10 @@ start after 1.5 s with the hand 51 % closed. Now: close 2.5 s, palm 8 mm deeper 
 lower grip on low tables. Lift-and-hold, before -> after: thin bottles 73 -> 100 %, all bottles 78 -> 99, cartons 97 -> 100,
 cans 91 -> 97, cups 77 -> 95. Weakest: cup_5 (50 %), can_0 (67 %).
 
-**Left hand.** The teleop, planner and sequencer mirror the right hand (`--use-hands right|left|both`). Two things had to
-change in what the tracker sees, both now the default:
-- *Mirrored tracker.* As it was, the robot walked off and fell in 16 of 16 left-hand scenes with the right hand empty. The
-  commands were correct mirrors; the library has 5.9 h of planted teleop reaches with the right hand and 0.03 h with the left.
-  During a left reach the runner now gives the network the mirror image and mirrors its action back (`Policy.mirrored`,
-  `TeleopControl.mirror_left`). No retraining.
-- *Holding arm hidden.* With the mirror alone, 9 of the 11 finished two-handed scenes fell (5 more were killed for memory). The
-  arm holding an object is now hidden from the tracker during the other arm's reach, as it already was while walking.
+**Left hand.** The teleop, planner and sequencer mirror the right hand (`--use-hands right|left|both`). Two things had to change in what the tracker sees, both now the default:
+- *Mirrored tracker.* As it was, the robot walked off and fell in 16 of 16 left-hand scenes with the right hand empty. The  commands were correct mirrors; the library has 5.9 h of planted teleop reaches with the right hand and 0.03 h with the left.
+  During a left reach the runner now gives the network the mirror image and mirrors its action back (`Policy.mirrored`,  `TeleopControl.mirror_left`). No retraining.
+- *Holding arm hidden.* With the mirror alone, 9 of the 11 finished two-handed scenes fell (5 more were killed for memory). The  arm holding an object is now hidden from the tracker during the other arm's reach, as it already was while walking.
 
 | run (300 s per scene) | cleared | per minute | falls |
 | --- | --- | --- | --- |
@@ -1155,8 +1143,7 @@ change in what the tracker sees, both now the default:
 
 - Two objects per trip is no faster yet: the waiting object is sometimes dropped (2) and the second pick fails more often.
 - Left hand at 1.20 m: 11/16 (right 15/16).
-- Shelf by tier: 0.75 m 14/19, 1.10 m 10/14, 1.45 m 5/11. `shelf_v1` without its 0.40 m tier was 27/37 on other scenes, so
-  the tuned grasp did not raise the shelf total. The losses are reach: 38 of 42 failed picks are "no stance reaches" or "no path".
+- Shelf by tier: 0.75 m 14/19, 1.10 m 10/14, 1.45 m 5/11. `shelf_v1` without its 0.40 m tier was 27/37 on other scenes, so  the tuned grasp did not raise the shelf total. The losses are reach: 38 of 42 failed picks are "no stance reaches" or "no path".
 - One scene run holds about 3 GB; use at most 6 at once on the 30 GB machine (12 plus a sweep took it down on 2026-12-18).
 
 **Left-hand plan.**
@@ -1170,8 +1157,7 @@ change in what the tracker sees, both now the default:
 
 ### Hand choice, moving between tiers, two per trip (2026-12-21)
 
-All in simulation, `tools/h2_task_sequencer.py`, 0 falls in every run below. All use the thumb turned fully across the palm
-(`GRASP_THUMB` 1.0): on the hand-only bench the held object's median tilt falls from 30 to 7 degrees, 98 % of lifts still hold.
+All in simulation, `tools/h2_task_sequencer.py`, 0 falls in every run below. All use the thumb turned fully across the palm (`GRASP_THUMB` 1.0): on the hand-only bench the held object's median tilt falls from 30 to 7 degrees, 98 % of lifts still hold.
 
 | run | cleared | per minute | attempts | earlier (2026-12-20) |
 | --- | --- | --- | --- | --- |
@@ -1198,4 +1184,131 @@ One waiting object was dropped (2 before).
 
 `--use-hands right` stays the default. Next: check the goal is reachable before picking, and choose the hand for pick and goal
 together (15 of the 19 failed set-downs); then the pick paths on the 1.45 m tier (5/11).
+
+### Reach check before the pick (2026-12-22)
+
+User: check goal reach before picking and choose the hand for both.
+
+**Check.** `ArmPlanner.reachable` runs the planner's own stance search (no path) and stops at the first stance that works. The
+sequencer runs it from where the robot will stand (the stance grid built once at the start, moved there), for the grasp and, for
+`--task move`, the set-down. Choosing (object, hand) adds 10 m of walking for a pick it finds no stance for, and up to 10 m by the
+share of 8 grips the goal fails for. It is on with `--use-hands auto|both` and `--task move`.
+
+What the replays of the 2026-12-21 run showed:
+- From the grip each object really had at its set-down, the check found 9 of the 11 set-downs that failed with "no stance", and   passed all 15 that were placed. Where the robot really stood (5-8 cm off) made no difference, nor the fingers or the other objects.
+- Before the pick, from one typical grip, it found only 2 of those 11: which set-downs fail depends on how that object settles in the  hand (up to 2 cm lower, 30 deg tilt; on average 1 cm, 7.5 deg). Hence the 8 grips (`GRIP_SETTLE`); on a finer set of 18, 7 of the  11 fell short of some, 1 of the 15 placed.
+- Most of those failures were a planner bug: the pre-set-down pose lay 12 cm back along the fingers, and the palm is pitched up to  12 deg to stand the object up, so the held object was lowered up to 2.5 cm, into the board it was held 2 cm above. Set-downs now  back off level (`ArmPlanner(back=...)`). With that, the exact goal is reachable for 6 of the 11 and a spot within 2 cm for 2 more.
+- Before the set-down the sequencer also tries spots within 3 cm of the goal (`choose_spot`); in the run below the goal itself  was reachable each time it found one (33 of 36), so this did nothing yet. (The first version's grid left the goal out and moved  every spot 7 mm: fixed, run again.)
+- `distances` checks bounding spheres for all pairs at once (same pairs, same order): a check takes 0.2-1.4 s when it reaches,  4-8 s when not. Wall time for the 11 move scenes: 103 min against 85.
+
+| run (400 s per shelf) | moved | set-downs placed | falls |
+| --- | --- | --- | --- |
+| `shelf_v2_move` (2026-12-21) | 14/44 | 15 of 34 | 0 in 65 attempts |
+| `shelf_v2_move2` (spot grid bug) | 23/44 | 24 of 34 | 0 in 59 |
+| `shelf_v2_move3` | 22/44 | 24 of 36 | 0 in 54 |
+| `shelf_v2_auto2`, clear | 34/44 | | 0 in 54 (33/44 before) |
+| `hands_both_v3`, two per trip | 58/64, 1.16 / min | | 0 in 74 (58/64, 1.14 before) |
+
+Set-down failures in `shelf_v2_move3`: 5 no stance, 3 no path, 2 tipped or missed, 1 dropped, 1 stepped away; 2 placed objects were knocked over later. Pick failures: 9 no stance, 6 not lifted, 3 no path (before 11, 6, 10). The pick check also rejects some picks the robot does make (2 cartons), which only puts them later. Next: the 1.45 m tier picks, and objects knocked over by the next reach.
+
+### The 1.45 m tier and knocked-over objects (2026-12-23)
+
+User: work on next steps (the 1.45 m tier picks; objects knocked over by the next reach).
+
+Replays of the failed 1.45 m picks (raw episodes, contacts and the arm IK's own palm against the measured one):
+- *Board edge.* At full stretch the tracker holds the palm 2-3 cm below its target (the IK itself is on target). Short objects were
+  gripped 4-6.5 cm above the board and the wrist camera mount, about 5 cm below the palm, met the board's front edge: cups got no  stance (the final move hit the board), a can was stopped 10 cm short in every run. Now the palm goes at least 8.5 cm above a high  board, as far as 2 cm below the object's top allows (`HIGH_PALM_MIN`, `TOP_SHORT`). Grasp bench with the task's settings: 13 cups
+  and cartons 2 cm higher held 89 -> 93 %, 11 cans 3 cm higher 98 -> 98 %.
+- *Sag.* While the plan moves the palm level and the palm keeps up across (within 1.5 cm), the sequencer raises the path by the  palm's remaining drop below its target (3 /s, at most 4 cm; `SAG_*`). Without the across condition it wound up on a straight arm  that could not reach.
+- *Out of reach.* The planner ranked overhead grasps (all of the 1.45 m tier) by cost alone, so deep objects got the straight arm  with no lean, 3 cm short in the plan and 9 cm short in the run. An overhead miss now counts beyond 1 cm (`OVERHEAD_MISS_FREE`): those  picks lean 0.125-0.375 and lift.
+- *Elbow trap* (seen once, not changed): the teleop's one-step palm IK folded the elbow to its limit on the way up and the palm stalled  8 cm off the path; the retry worked.
+- *After a set-down.* The open DH116 fingers still curl round a carton's corner or under a bottle leaning on them, and backing out  dragged the object off the board. The hand now moves 2.5 cm more off the object's side before backing out (`WITHDRAW_ASIDE`). In  the run below this did not visibly help: a bottle leaning 11-25 deg on the fingers still followed the hand.
+
+| run (shelf_v2, 11 shelves) | result | before (`move3` / `auto2`) | falls |
+| --- | --- | --- | --- |
+| `shelf_v2_move4`, move | 26/44 moved, 28 set-downs placed | 22/44, 24 | 0 in 54 |
+| 1.45 m tier picks in it | 6 placed of 13, 0 not lifted | 3 of 15, 3 not lifted | |
+| `shelf_v2_auto3`, clear | 36/44 | 34/44 | 0 in 54 |
+| `hands_both_v4`, two per trip (tables to 1.20 m) | 59/64, 1.17 / min | 58/64, 1.16 | 0 in 76 |
+
+Placed objects knocked over later: 2 in both move runs. Set-downs that fell over or missed: 4 (2 before; 3 tipped while lowering, 1 dragged off by the withdrawing hand). Remaining pick failures (move4): 7 no stance (4 on the 1.45 m tier), 5 no path, 2 not lifted.
+
+### The empty arm comes down after a change of hands (2026-12-23)
+
+User: after switching hands, lower the previous hand that reached the high tier when it holds nothing.
+
+Cause: after every reach the arm returns to a carry posture (`carry_arm`), which nothing cleared for an empty hand: after a change of hands the motors held it at the last board's height (palm at 1.0-1.7 m 10 s later in all 20 changes of shelf_v2_move4`).
+
+Now (`Sequencer.lower_first`, `arm_down_room`, `do_arm_down`;  TeleopControl.lower_other`): once the body is still (0.6 s, at most 5 s), the arm's way down is swept for clearance (5 cm from the scene and the objects, and off the robot itself). Clear: it comes down there at 0.7 rad/s, hidden from the tracker, then hangs as an ordinary walking arm. Not clear: the robot first backs off to 0.90 m from the
+edge. A hand that holds something stays up. Only a change of hands does this; an empty arm that is used again stays up between reaches.
+- At 0.78 m (`BACK_OFF`) a stop 7 cm short put the wrist camera through the 1.45 m board on the sweep, and the arm stayed up.
+- Without the wait for a still body, 1 of 68 lowerings touched: just stood up, the robot rocked 15 cm forward (it does so without the  lowering too) and the hand came down on the top board.
+
+| set | arm down, still body first | without the wait | arm left up |
+| --- | --- | --- | --- |
+| move (11 shelves) | `move6` 34/44, 0.68 / min | `move5` 30/44, 0.65 | `move4` 26/44, 0.56 |
+| clear (11 shelves) | `auto5` 35/44, 0.87 | `auto4` 35/44, 0.87 | `auto3` 36/44, 0.90 |
+| two per trip (tables) | `hands_both_v6` 59/64, 1.02 | `v5` 58/64, 1.03 | `v4` 59/64, 1.17 |
+| lowered / touched anything | 67 of 67 / 0 | 68 of 68 / 1 | |
+
+0 falls in all of them. The two-handed tables are 13 % slower (14-15 of 38-39 lowerings back off first).
+
+### Closing M4: final evaluation (2026-12-23)
+
+User: "Work to close M4" (after the proposal: pass marks of 90 % cleared on tables, 80 % on shelves, at most 1 fall per 100 objects; the plan items not built move to a later list).
+
+**Protocol** (written just after the runs started, before any result). Code frozen (sha256 of sequencer + teleop + arm_plan `151f148bfbb8`, `logs/task_runs/m4_final.sh`). Scenes built for this and never run before: `m4_final_tables` (15: 0.55 / 0.65 / 0.76 / 0.90 / 1.20 m x 3, 69 objects) and `m4_final_shelves` (12, 49 objects), seeds 300 up, mesh objects. One run each with `--use-hands auto`: tables clear and shelves clear (default time limit), shelves tier to tier (400 s). No scene or object is left out; bottles whose collision model tips too early (`beer_12` at 7-9 deg against 13 by its shape, `bottled_water_12` at any lean) are also reported apart.
+
+**Results** (code unchanged through the runs).
+
+| set | result | mark | per minute | falls |
+| --- | --- | --- | --- | --- |
+| `m4_final_tables`, clear | **65/69 (94 %)** | 90 %: met | 1.08 | 0 in 70 attempts |
+| `m4_final_clear`, shelves, clear | **41/49 (84 %)** | 80 %: met | 0.90 | 0 in 56 |
+| `m4_final_move`, shelves, tier to tier | **33/49 (67 %)** | 80 %: **missed** | 0.62 | 0 in 54 |
+
+- Falls: 0 in 180 attempts, mark (1 per 100 objects) met; 0 in 180 still allows a true rate up to about 1.7 % (95 %).
+- Clear by height (placed at least once): tables 0.55 m 12/12, 0.65 m 11/15, 0.76 m 13/13, 0.90 m 15/15, 1.20 m 13/14; shelf 0.75 m 21/22, 1.10 m
+  10/11, 1.45 m 10/16.
+- Move by kind: cups 12/13, cans 15/19, bottles 5/10, cartons 2/7. Its failed attempts: 9 picks (4 not lifted, 4 no stance, 1 no path), 1 stepped
+  away, 7 set-downs (3 fell or missed, 3 no stance, 1 no path), 1 dropped in the carry, 1 cut off by the time limit.
+- The move task was 35/44 (80 %) on the shelves it was tuned on: part of that did not carry over.
+- The models that tip too early (`beer_12`, `bottled_water_12`) are not in these scenes, so there is nothing to report apart.
+- One run each: differences of a few objects are run-to-run variation.
+
+**Set-down work before it.** `tools/h2_setdown_bench.py` (hand alone: grasp, lift, lower, open, back out; 88-94 % standing depending on the objects).
+- Kept: no more pressing once the lean grows 2 deg past its best (`SET_WORSE`; a can went from 1 to 20 deg), one new plan when the palm ends more  than 4 cm off (`SET_MISS`; a bottle was set down 9.6 cm off).
+- Tried, no gain, not built: thumb opening first, pulling the palm back against the lean. A wider sideways move before backing out (4.5 cm) drags  objects over (90 -> 61 %).
+- Fall found on the way (`set_fix1`, shelf_s111): a pick with no path, the arm lowered shortly before; the give-up raised the empty hand straight up  in front of the shelf and the robot tipped backward (no contact in the replay). An upright reach with no path now goes back the way it came.  `shelf_v2_move7`: 35/44, 0 falls, that branch used 6 times.
+
+**Later list** (plan items not built): objects 25-60 cm in from the edge; walking round the table; basket on the floor; real shelf and basket sizes; step-and-reach and the generator's short steps; the generator's reach mode; a Quest check of the live teleop changes.
+
+**M4 closed (2026-12-24, user: "close M4 and move on to explore the unbuilt generator").** Known gap: tier to tier 67 % on unseen shelves
+(mark 80 %), mostly cartons and bottles. Next: the generator's short steps, so that the robot reaches its stance without walking again.
+
+### Short moves by computed footsteps (2026-12-24)
+
+User: explore the generator for short moves with small steps, so that no time goes into reaching the stance; then "long strides for the whole approach". Result: the footfalls are computed (`deploy/h2/h2_footsteps.py`), nothing is trained, and the `manip_ready` tracker follows them.
+Switch: `h2_task_sequencer.py --footsteps / --no-footsteps`, **on by default since 2026-12-24 (user)** for the scripted tasks; `--no-footsteps` reproduces the M4 run of table0.76_s300 exactly. Teleop is unchanged (operator steering).
+
+**How.** `go:` one slow exact step (up to 15 cm); `quick:` long strides (35 cm forward, 25 cm sideways, 0.41 s each) through several points (back off, sideways, in) up to 2 m, aimed 4 cm or more short, then a `go:`. 0.9 m forward 2.3 s, 0.9 m sideways 3.6 s, 0.8 m with back-off 5.2 s.
+- The tracker's drift is compensated (`QUICK_*`, `GO_MAKES`): 8 cm + 13 cm per m sideways toward the hand's side. Fitted in simulation for this  tracker; fit again for another tracker or on the robot.
+- Limits: ankle roll 0.24 rad (feet may tilt up to 0.15 rad in the widest steps).
+- The pelvis ends 2 cm behind the ankles (`STEP_OVER`). At the neutral pose's +4 cm, reaches at 0.55 m found no grasp 6 times of 17.
+
+**A lurch found on the way.** At the end of an arm motion the robot moved 15-30 cm on its own on tables (M4 runs too). Two causes: the reference went back to the generator's wider stance, and the mirrored view of a left-hand reach switched off in one tick (leg targets up to 43 deg). With `--footsteps` the arm motion's stance is kept until the next step (`TeleopControl.keep_stance`) and the mirror switches only in a step: 3 cm.
+
+**Final comparison** (code `a2f157488db7` frozen, `logs/task_runs/steps_final.sh`; scenes of seeds 500 up, never run before; one run each).
+
+| task | walking | footsteps | per minute | falls |
+| --- | --- | --- | --- | --- |
+| tables, clear (10 scenes) | 41/47 (87 %) | **45/47 (96 %)** | 0.99 -> **1.38** | 0, 0 |
+| shelves, clear (6) | 23/29 (79 %) | **28/29 (97 %)** | 0.92 -> **1.30** | 0, 0 |
+| shelves, tier to tier (6) | 14/29 (48 %) | 16/29 (55 %) | 0.43 -> **0.64** | 1, 0 |
+
+- Part of the gain in cleared objects is the time limit: it cut off 8 of the 16 walking clear runs and 1 with footsteps.
+- Tier to tier: 2 objects more is within run-to-run variation; set-downs still fail (missed spot, stepped away, no stance).
+- Three tier-to-tier runs were first stopped by the script's 20 min wall limit and were run again to the end with the same code.
+- Fastest leg joint 10.8 rad/s against 8.9 walking (shelves).
+- Not tried on the robot. The leg solution is computed in Python when the step starts; its time on the robot computer is not measured.
 
